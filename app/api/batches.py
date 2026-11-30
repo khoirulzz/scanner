@@ -2,7 +2,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import admin_required, csrf_required
@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import ScanBatch, ScanItem
 from app.schemas.batch import BatchCreate
+from app.services.batch_service import next_daily_code, sync_batch_status
 
 router = APIRouter(prefix='/api/batches', tags=['batches'])
 
@@ -43,8 +44,7 @@ def create_batch(payload: BatchCreate, db: Session = Depends(get_db)):
     if len(payload.filenames) > max_batch_items:
         raise HTTPException(422, f'Maksimal {max_batch_items} dokumen per batch.')
     today = datetime.now().strftime('%Y%m%d')
-    existing = db.scalar(select(func.count()).select_from(ScanBatch).where(ScanBatch.batch_code.like(f'SCAN-{today}-%'))) or 0
-    batch = ScanBatch(batch_code=f'SCAN-{today}-{existing + 1:04d}', status='QUEUED')
+    batch = ScanBatch(batch_code=next_daily_code(db, ScanBatch.batch_code, f'SCAN-{today}'), status='QUEUED')
     db.add(batch)
     db.flush()
     for index, filename in enumerate(payload.filenames, 1):
@@ -79,6 +79,7 @@ def approve_extracted(batch_id: str, db: Session = Depends(get_db)):
     for item in eligible:
         item.status = 'APPROVED'
         item.approved_at = now
+    sync_batch_status(db, batch_id)
     db.commit()
     db.expire_all()
     return {'approved_count': len(eligible), 'batch': serialize_batch(_batch(db, batch_id))}

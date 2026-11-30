@@ -47,5 +47,13 @@ const QueueDB=(()=>{
     all:()=>read(store=>store.getAll()),
     ids:()=>read(store=>store.getAllKeys()),
     remove:id=>write(store=>store.delete(id)),
+    removeMany:ids=>ids.length?write(store=>ids.forEach(id=>store.delete(id))):Promise.resolve(),
+    clear:()=>write(store=>store.clear()),
+    removeByBatch:async batchId=>{
+      const records=await read(store=>store.getAll());
+      const ids=records.filter(record=>record&&record.batchId===batchId).map(record=>record.id);
+      if(ids.length)await write(store=>ids.forEach(id=>store.delete(id)));
+      return ids.length;
+    },
   };
 })();

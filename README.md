@@ -39,7 +39,7 @@ Prinsip ekstraksi adalah **TRANSCRIBE ONLY**: jangan menebak karakter, jangan me
 
 ## Batch lokal
 
-Batch lokal menerima hingga 50 PDF (maksimum 8 MB per PDF). Dokumen tetap diproses satu per satu dan antrean disimpan ke IndexedDB agar penggunaan memori aktif tetap kecil serta proses dapat dilanjutkan setelah gangguan.
+Batch lokal menerima hingga 50 PDF (maksimum 8 MB per PDF). Dokumen diproses satu per satu dan salinan byte PDF disimpan ke IndexedDB agar tetap aman serta dapat dilanjutkan atau dibersihkan dari antrean jika terjadi gangguan. Untuk panduan aplikasi desktop Windows (termasuk pembaruan versi tanpa menghapus database lama), lihat [WINDOWS_DESKTOP.md](WINDOWS_DESKTOP.md).
 
 ## Local development
 

@@ -25,6 +25,7 @@
   async function load(){
     const data=await api(`/api/scan-items/${id}`);
     if(data.status==='FAILED'){root.innerHTML=`<div class="error">${escapeHtml(data.failure_message||data.failure_code)}</div>`;return}
+    if(data.status==='QUEUED'||data.status==='PROCESSING'){root.innerHTML=`<section class="card"><h2>Dokumen belum diproses</h2><p>Status saat ini: <strong>${escapeHtml(data.status)}</strong>. Lanjutkan antrean di halaman <a href="/scan">Impor</a>, atau hapus dari <a href="/batches/${encodeURIComponent(data.batch_id)}">detail batch</a> jika berkasnya sudah tidak tersedia.</p></section>`;return}
     original={kk:values(household,data.kk),members:Object.fromEntries(data.members.map(member=>[member.id,values(memberFields,member)]))};
     const issues=data.issues.filter(issue=>!issue.resolved);
     const issueList=issues.length?`<section class="issue-summary"><h2>Perlu diperiksa</h2>${issues.map(issue=>`<p>${escapeHtml(issue.message)}</p>`).join('')}</section>`:'<section class="issue-summary success"><h2>Hasil valid</h2></section>';

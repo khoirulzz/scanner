@@ -9,6 +9,7 @@ from app.api.deps import admin_required, csrf_required
 from app.db.session import get_db
 from app.models import Export, ExportItem, KKMember, KKRecord, ScanItem
 from app.schemas.export import ExportCreate
+from app.services.batch_service import next_daily_code
 from app.services.export_service import build_sid_workbook
 
 router = APIRouter(prefix='/api/exports', tags=['exports'])
@@ -59,8 +60,7 @@ def create_export(payload: ExportCreate, db: Session = Depends(get_db)):
         raise HTTPException(422, 'Tidak ada data APPROVED yang sesuai filter export.')
     _, rows = build_sid_workbook(items)
     now = datetime.now()
-    count = db.query(Export).filter(Export.export_code.like(f'EXP-{now:%Y%m%d}-%')).count()
-    code = f'EXP-{now:%Y%m%d}-{count + 1:04d}'
+    code = next_daily_code(db, Export.export_code, f'EXP-{now:%Y%m%d}')
     export = Export(export_code=code, filter_description=payload.mode, row_count=rows, kk_count=len(items), filename=f'{code}-sid.xlsx')
     db.add(export)
     db.flush()

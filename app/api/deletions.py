@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import csrf_required
 from app.db.session import get_db
-from app.services.deletion_service import delete_scan_batch, delete_scan_item
+from app.schemas.batch import ScanItemIdsPayload
+from app.services.deletion_service import cleanup_unfinished_scan_items, delete_scan_batch, delete_scan_item
 
 router = APIRouter(prefix='/api', tags=['deletions'])
 
@@ -22,3 +23,8 @@ def remove_scan_item(item_id: str, db: Session = Depends(get_db)):
         return delete_scan_item(db, item_id)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+@router.post('/scan-items/cleanup-unfinished', dependencies=[Depends(csrf_required)])
+def cleanup_unfinished_items(payload: ScanItemIdsPayload, db: Session = Depends(get_db)):
+    return cleanup_unfinished_scan_items(db, payload.item_ids)

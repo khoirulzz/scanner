@@ -8,6 +8,7 @@
 
 [Setup]
 AppId={{A831864E-53D4-4CC0-8D45-54F68D9BB16C}
+AppMutex=Local\Nalaro.KKScanner
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -33,6 +34,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Buat shortcut di Desktop"; GroupDescription: "Shortcut:"; Flags: checkedonce
+
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "..\dist\KK Scanner\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

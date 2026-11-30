@@ -11,7 +11,7 @@
 <body>
   <div class="shell">
     <aside class="sidebar">
-      <a class="brand" href="/dashboard"><b>KK Scanner</b><small>Lambanggelun</small></a>
+      <a class="brand" href="/dashboard"><b>KK Scanner</b><small>Lambanggelun{% if app_version and app_version != 'dev' %} · v{{ app_version }}{% endif %}</small></a>
       <nav>
         <a href="/dashboard">Beranda</a>
         <a href="/scan">Impor</a>

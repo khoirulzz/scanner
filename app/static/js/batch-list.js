@@ -18,6 +18,7 @@
       const response=await fetch(`/api/batches/${batchId}`,{method:'DELETE',headers:{'X-CSRF-Token':CSRF_TOKEN}});
       const data=await response.json();
       if(!response.ok)throw new Error(escapeDetail(data));
+      if(typeof QueueDB!=='undefined')await QueueDB.removeByBatch(batchId).catch(()=>{});
       showToast(`${batchCode} dihapus`);
       card.remove();
       if(!root.querySelector('.batch-history-item')) window.location.reload();

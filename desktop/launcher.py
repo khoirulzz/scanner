@@ -3,6 +3,7 @@ import ctypes
 import json
 import os
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -100,6 +101,19 @@ def _acquire_single_instance():
 def _release_single_instance(handle) -> None:
     if sys.platform == 'win32' and handle:
         ctypes.windll.kernel32.CloseHandle(handle)
+
+
+def _wait_for_port_available(host: str, port: int, timeout: float = 3.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while True:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind((host, port))
+                return True
+            except OSError:
+                if time.monotonic() >= deadline:
+                    return False
+                time.sleep(0.15)
 
 
 class ScannerServer(threading.Thread):
@@ -243,7 +257,7 @@ class RuntimeState:
 
 def _bootstrap(window, state: RuntimeState) -> None:
     try:
-        _set_status(window, 'Memeriksa database...', 'Menunggu layanan lokal siap digunakan.')
+        _set_status(window, 'Memeriksa & memperbarui database...', 'Menunggu layanan lokal siap digunakan.')
         server = state.server
         if server is None:
             raise RuntimeError('Server lokal belum dijalankan.')
@@ -284,6 +298,12 @@ def main() -> int:
         root = _data_root()
         _configure_environment(root)
         _set_windows_app_identity()
+        if not _wait_for_port_available(HOST, APP_PORT):
+            _show_error(
+                f'Port lokal {APP_PORT} sedang digunakan aplikasi lain.\n\n'
+                'Tutup proses yang menggunakan port tersebut lalu buka kembali KK Scanner.'
+            )
+            return 1
         state.server = ScannerServer(APP_PORT)
         state.server.start()
 

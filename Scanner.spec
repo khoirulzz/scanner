@@ -14,6 +14,8 @@ version_numbers = [int(value) for value in re.findall(r'\d+', APP_VERSION)[:4]]
 version_tuple = tuple((version_numbers + [0, 0, 0, 0])[:4])
 VERSION_INFO_PATH = ROOT / 'build' / 'version_info.txt'
 VERSION_INFO_PATH.parent.mkdir(parents=True, exist_ok=True)
+APP_VERSION_PATH = ROOT / 'build' / 'app_version.txt'
+APP_VERSION_PATH.write_text(APP_VERSION, encoding='utf-8')
 VERSION_INFO_PATH.write_text(
     f"""VSVersionInfo(
   ffi=FixedFileInfo(filevers={version_tuple}, prodvers={version_tuple}, mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
@@ -42,6 +44,7 @@ datas = [
     ('app/templates', 'app/templates'),
     ('app/layouts', 'app/layouts'),
     (str(ICON_PATH), 'assets'),
+    (str(APP_VERSION_PATH), '.'),
 ]
 
 analysis_excludes = [

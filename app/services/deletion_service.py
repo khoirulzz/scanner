@@ -21,6 +21,9 @@ from app.models import (
     ScanIssue,
     ScanItem,
 )
+from app.services.batch_service import sync_batch_status
+
+UNFINISHED_STATUSES = ('QUEUED', 'PROCESSING')
 
 
 def _unique(values):
@@ -119,6 +122,8 @@ def delete_scan_item(db: Session, item_id: str) -> dict:
     if remaining == 0:
         db.execute(delete(ScanBatch).where(ScanBatch.id == batch_id))
         batch_deleted = True
+    else:
+        sync_batch_status(db, batch_id)
 
     db.commit()
     return {
@@ -129,4 +134,49 @@ def delete_scan_item(db: Session, item_id: str) -> dict:
         'batch_id': batch_id,
         'batch_deleted': batch_deleted,
         **counts,
+    }
+
+
+def cleanup_unfinished_scan_items(db: Session, item_ids: list[str]) -> dict:
+    """Remove only QUEUED/PROCESSING scan items and prune any batch left empty."""
+    requested = _unique(item_ids)
+    if not requested:
+        return {
+            'ok': True,
+            'deleted_items': 0,
+            'deleted_item_ids': [],
+            'deleted_batches': 0,
+            'deleted_batch_ids': [],
+            'skipped_ids': [],
+        }
+
+    rows = db.execute(
+        select(ScanItem.id, ScanItem.batch_id, ScanItem.status).where(ScanItem.id.in_(requested))
+    ).all()
+    unfinished_ids = [row.id for row in rows if row.status in UNFINISHED_STATUSES]
+    affected_batches = _unique([row.batch_id for row in rows if row.status in UNFINISHED_STATUSES])
+    unfinished_set = set(unfinished_ids)
+    skipped_ids = [item_id for item_id in requested if item_id not in unfinished_set]
+
+    _delete_scan_items(db, unfinished_ids)
+
+    deleted_batch_ids: list[str] = []
+    for batch_id in affected_batches:
+        remaining = db.scalar(
+            select(func.count()).select_from(ScanItem).where(ScanItem.batch_id == batch_id)
+        ) or 0
+        if remaining == 0:
+            db.execute(delete(ScanBatch).where(ScanBatch.id == batch_id))
+            deleted_batch_ids.append(batch_id)
+        else:
+            sync_batch_status(db, batch_id)
+
+    db.commit()
+    return {
+        'ok': True,
+        'deleted_items': len(unfinished_ids),
+        'deleted_item_ids': unfinished_ids,
+        'deleted_batches': len(deleted_batch_ids),
+        'deleted_batch_ids': deleted_batch_ids,
+        'skipped_ids': skipped_ids,
     }

@@ -8,10 +8,10 @@ Saat KK Scanner dibuka:
 
 1. Window splash langsung muncul dengan status **Menyiapkan aplikasi**.
 2. Launcher membuat data directory di `%LOCALAPPDATA%\KKScanner`.
-3. SQLite disimpan di `%LOCALAPPDATA%\KKScanner\kk_scanner.db`.
-4. Launcher mencari port kosong pada `127.0.0.1`.
+3. SQLite disimpan di `%LOCALAPPDATA%\KKScanner\kk_scanner.db` dengan mode WAL.
+4. Launcher memeriksa port loopback tetap `127.0.0.1:52616` agar penyimpanan lokal WebView2/IndexedDB tetap konsisten di setiap restart dan pembaruan versi.
 5. FastAPI/Uvicorn dijalankan di background pada loopback tersebut.
-6. Splash memperbarui status saat database dan `/healthz` diperiksa.
+6. Splash memperbarui status saat database (termasuk backup/migrasi otomatis jika ada pembaruan) dan `/healthz` diperiksa.
 7. Setelah server siap, window yang sama beralih ke dashboard KK Scanner.
 8. Saat window terakhir ditutup, launcher meminta Uvicorn shutdown dan proses selesai.
 
@@ -98,9 +98,24 @@ Data operasional tetap berada di:
 
 Uninstall aplikasi tidak menghapus database operator secara otomatis.
 
-## Batch lokal hingga 50 PDF
+## Pembaruan aplikasi tanpa menghapus database lama
 
-Satu batch dapat memuat maksimal **50 PDF** (masing-masing hingga 8 MB). Dokumen tetap disimpan ke IndexedDB dan diproses **satu per satu**, sehingga hanya satu PDF yang dikirim dan diekstrak pada satu waktu. Sebelum batch dimulai, aplikasi memeriksa kapasitas penyimpanan lokal agar antrean tidak hilang ketika ruang disk tidak cukup.
+Operator desa cukup menjalankan installer versi terbaru (`KK-Scanner-Setup-<versi>.exe`) langsung di atas instalasi yang sudah ada — **tidak perlu uninstall, konfigurasi ulang, atau memindahkan file secara manual**:
+
+1. Tutup aplikasi KK Scanner jika masih berjalan (installer juga mengecek mutex aplikasi agar penutupan aman).
+2. Jalankan installer baru; folder program `%LOCALAPPDATA%\Programs\KK Scanner` diperbarui bersih tanpa menyentuh `%LOCALAPPDATA%\KKScanner`.
+3. Database lama (`kk_scanner.db`), `session.secret`, dan penyimpanan WebView2 (`webview/`) tetap utuh.
+4. Saat versi baru pertama kali dijalankan, aplikasi otomatis membuat backup cadangan di `%LOCALAPPDATA%\KKScanner\backups\` (maksimal 5 backup terbaru disimpan) dan menjalankan migrasi skema SQLite secara otomatis tanpa menghapus data lama.
+
+## Batch lokal hingga 50 PDF dan pemulihan antrean
+
+Satu batch dapat memuat maksimal **50 PDF** (masing-masing hingga 8 MB). Salinan byte PDF disimpan mandiri ke IndexedDB dan diproses **satu per satu**, sehingga tetap aman walaupun file sumber di komputer dipindahkan setelah dimasukkan ke antrean. Sebelum batch dimulai, aplikasi memeriksa kapasitas penyimpanan lokal agar antrean tidak hilang ketika ruang disk tidak cukup.
+
+Jika antrean terhenti atau ada berkas lama yang *stuck*:
+
+- Saat halaman **Impor** dibuka, aplikasi otomatis mencocokkan antrean lokal dengan status server (berkas yang sudah selesai diproses atau sudah dihapus dari halaman **Hasil** otomatis dibersihkan dari antrean).
+- Jika satu berkas bermasalah atau file lokalnya hilang, item tersebut ditandai (`Dijeda` / `File hilang`) tanpa memblokir dokumen di antrean belakang.
+- Operator dapat menekan **Pilih ulang PDF** pada item yang hilang filenya, **Hapus** per item dari antrean, atau menekan **Hapus antrean** untuk membersihkan seluruh antrean yang tertunda (tanpa menghapus data KK yang sudah berhasil dibaca).
 
 ## GitHub Releases
 
@@ -113,9 +128,11 @@ git push origin v1.1.0
 
 Tag `v*` menjalankan build Windows, kemudian otomatis mengunggah `KK-Scanner-Setup-<versi>.exe` dan file `.sha256` ke halaman **Releases** repository.
 
-## Penghapusan hasil scan
+## Penghapusan hasil scan dan pembersihan antrean
 
-Halaman **Hasil** menyediakan penghapusan batch, sedangkan detail batch menyediakan penghapusan satu hasil scan. Penghapusan membersihkan data turunan seperti KK, anggota keluarga, thumbnail, attempts, issues, corrections, dan riwayat export yang sudah tidak valid. Jika item terakhir pada suatu batch dihapus, batch kosong ikut dibersihkan.
+Halaman **Hasil** menyediakan penghapusan batch, sedangkan detail batch menyediakan penghapusan satu hasil scan (dan otomatis menyinkronkan antrean lokal IndexedDB agar item terhapus tidak muncul lagi di halaman **Impor**). Penghapusan membersihkan data turunan seperti KK, anggota keluarga, thumbnail, attempts, issues, corrections, dan riwayat export yang sudah tidak valid. Jika item terakhir pada suatu batch dihapus, batch kosong ikut dibersihkan.
+
+Untuk antrean lama yang tertunda (`Menunggu` / `Diproses`) namun berkas aslinya sudah tidak ada, operator dapat menghapusnya melalui tombol **Hapus antrean** di halaman **Impor** atau **Hapus** di halaman **Hasil** / detail batch.
 
 ## Vision AI
 

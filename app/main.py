@@ -15,7 +15,8 @@ from app.api import auth, batches, data, deletions, exports, scans
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import ensure_csrf_token, require_admin
-from app.db.base import Base
+from app.core.version import get_app_version
+from app.db.migrations import ensure_database_ready
 from app.db.session import engine, get_db
 from app.models import *
 
@@ -29,7 +30,12 @@ TEMPLATES_DIR = APP_DIR / 'templates'
 
 @asynccontextmanager
 async def lifespan(app):
-    Base.metadata.create_all(bind=engine)
+    ensure_database_ready(
+        engine,
+        settings.database_url,
+        app_version=get_app_version(),
+        is_desktop=settings.is_desktop,
+    )
     yield
 
 
@@ -42,7 +48,7 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=settings.secret_key,
     session_cookie='kk_scanner_session',
-    max_age=43200,
+    max_age=60 * 60 * 24 * 30 if settings.is_desktop else 43200,
     same_site='lax',
     https_only=settings.is_production,
 )
@@ -63,7 +69,7 @@ async def security(request: Request, call_next):
     if request.url.path == '/login' and request.method == 'POST':
         key = f'{client}:login'
         limit = settings.login_rate_limit_per_minute
-    elif request.url.path.startswith('/api/') and request.method not in {'GET', 'HEAD', 'OPTIONS'}:
+    elif not settings.is_desktop and request.url.path.startswith('/api/') and request.method not in {'GET', 'HEAD', 'OPTIONS'}:
         key = f'{client}:api-write'
         limit = settings.api_write_rate_limit_per_minute
 
@@ -88,7 +94,12 @@ for router in (auth.router, batches.router, scans.router, data.router, exports.r
 
 
 def ctx(request, **extra):
-    return {'csrf_token': ensure_csrf_token(request), 'request': request, **extra}
+    return {
+        'csrf_token': ensure_csrf_token(request),
+        'request': request,
+        'app_version': get_app_version(),
+        **extra,
+    }
 
 
 @app.get('/healthz')
@@ -98,7 +109,7 @@ def healthz():
             connection.execute(text('SELECT 1'))
     except Exception:
         return JSONResponse({'status': 'error', 'database': 'unavailable'}, status_code=503)
-    return {'status': 'ok', 'database': 'ok'}
+    return {'status': 'ok', 'database': 'ok', 'version': get_app_version()}
 
 
 @app.get('/')

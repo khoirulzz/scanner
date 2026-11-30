@@ -5,7 +5,9 @@
 {% for b in batches %}
   <article class="batch-history-item" data-batch-id="{{ b.id }}" data-batch-code="{{ b.batch_code }}">
     <a class="batch-history-main" href="/batches/{{ b.id }}"><div><small>{{ b.batch_code }}</small><h2>{{ b.items|length }} dokumen</h2></div></a>
-    <div class="batch-history-counts"><span>{{ b.items|selectattr('status','equalto','EXTRACTED')|list|length }} siap</span><span>{{ b.items|selectattr('status','equalto','REVIEW_REQUIRED')|list|length }} review</span><span>{{ b.items|selectattr('status','equalto','APPROVED')|list|length }} disetujui</span></div>
+    {% set pending_count = (b.items|selectattr('status','equalto','QUEUED')|list|length) + (b.items|selectattr('status','equalto','PROCESSING')|list|length) %}
+    {% set failed_count = b.items|selectattr('status','equalto','FAILED')|list|length %}
+    <div class="batch-history-counts">{% if pending_count %}<span>{{ pending_count }} menunggu</span>{% endif %}<span>{{ b.items|selectattr('status','equalto','EXTRACTED')|list|length }} siap</span><span>{{ b.items|selectattr('status','equalto','REVIEW_REQUIRED')|list|length }} review</span><span>{{ b.items|selectattr('status','equalto','APPROVED')|list|length }} disetujui</span>{% if failed_count %}<span>{{ failed_count }} gagal</span>{% endif %}</div>
     <div class="batch-history-actions"><a class="btn" href="/batches/{{ b.id }}">Buka</a><button class="btn danger-ghost" type="button" data-delete-batch>Hapus</button></div>
   </article>
 {% else %}
@@ -13,4 +15,4 @@
 {% endfor %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/batch-list.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/indexed-db.js"></script><script src="/static/js/batch-list.js"></script>{% endblock %}
