@@ -11,4 +11,4 @@
   <div class="batch-list" id="batchList" data-batch-id="{{ batch.id }}" data-batch-code="{{ batch.batch_code }}"></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/indexed-db.js"></script><script src="/static/js/batch-detail.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/indexed-db.js?v={{ asset_version }}"></script><script src="/static/js/batch-detail.js?v={{ asset_version }}"></script>{% endblock %}

@@ -581,6 +581,7 @@
           message:'Antrean dipulihkan dan siap dilanjutkan.',
           stored:true,
         };
+        try{await QueueDB.put(normalized);}catch{}
         restored.push(normalized);
       }else{
         const broken={

@@ -261,6 +261,12 @@ def test_desktop_http_routes_inspect_and_cleanup(tmp_path: Path, monkeypatch):
 
             scan_page = client.get('/scan')
             assert scan_page.status_code == 200
+            assert '/static/js/batch-queue.js?v=' in scan_page.text
+            assert '/static/css/app.css?v=' in scan_page.text
+
+            static_asset = client.get('/static/js/batch-queue.js')
+            assert static_asset.status_code == 200
+            assert static_asset.headers.get('cache-control') == 'no-store'
             match = re.search(r'<meta name="csrf-token" content="([^"]+)"', scan_page.text)
             assert match is not None
             csrf = match.group(1)

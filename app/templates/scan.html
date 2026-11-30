@@ -9,14 +9,14 @@
   <input hidden id="galleryInput" type="file" accept="application/pdf,.pdf" multiple>
   <input hidden id="reselectInput" type="file" accept="application/pdf,.pdf">
 </section>
+<section id="resume" class="card hidden"><div class="row"><div><h2>Antrean belum selesai</h2><p>PDF masih tersedia di browser ini dan dapat dilanjutkan.</p></div><button class="primary" id="resumeBtn" type="button">Lanjutkan</button></div></section>
+<section id="batchOutcome" class="card batch-outcome hidden" aria-live="polite">
+  <div class="row"><div><h2 id="outcomeTitle">Hasil batch</h2><p id="outcomeSummary"></p></div><div id="outcomeLinks" class="button-row"></div></div>
+</section>
 <section id="selection" class="card hidden">
   <div class="row"><div><h2>Antrean</h2><p id="queueHint"></p></div><div class="button-row"><button id="clearQueue" type="button">Kosongkan</button><button class="primary" id="startBtn" type="button">Proses 0 PDF</button></div></div>
   <p id="processProgress" class="process-progress hidden" aria-live="polite"></p>
   <div id="queueList"></div>
 </section>
-<section id="resume" class="card hidden"><div class="row"><div><h2>Antrean belum selesai</h2><p>PDF masih tersedia di browser ini dan dapat dilanjutkan.</p></div><button id="resumeBtn" type="button">Lanjutkan</button></div></section>
-<section id="batchOutcome" class="card batch-outcome hidden" aria-live="polite">
-  <div class="row"><div><h2 id="outcomeTitle">Hasil batch</h2><p id="outcomeSummary"></p></div><div id="outcomeLinks" class="button-row"></div></div>
-</section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/indexed-db.js"></script><script src="/static/js/image-preprocessor.js"></script><script src="/static/js/batch-queue.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/indexed-db.js?v={{ asset_version }}"></script><script src="/static/js/image-preprocessor.js?v={{ asset_version }}"></script><script src="/static/js/batch-queue.js?v={{ asset_version }}"></script>{% endblock %}

@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from functools import lru_cache
 from pathlib import Path
+
+_BOOT_ASSET_TOKEN = str(int(time.time()))
 
 
 @lru_cache
@@ -26,3 +29,8 @@ def get_app_version() -> str:
                 return value
 
     return 'dev'
+
+
+def get_asset_version() -> str:
+    version = get_app_version()
+    return _BOOT_ASSET_TOKEN if version == 'dev' else version

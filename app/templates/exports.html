@@ -6,4 +6,4 @@
   <a class="btn primary" id="downloadMaster" href="/api/exports/master/download">Unduh Excel Gabungan</a>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/exports-page.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/exports-page.js?v={{ asset_version }}"></script>{% endblock %}

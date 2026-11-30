@@ -15,7 +15,7 @@ from app.api import auth, batches, data, deletions, exports, scans
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import ensure_csrf_token, require_admin
-from app.core.version import get_app_version
+from app.core.version import get_app_version, get_asset_version
 from app.db.migrations import ensure_database_ready
 from app.db.session import engine, get_db
 from app.models import *
@@ -86,6 +86,8 @@ async def security(request: Request, call_next):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Referrer-Policy'] = 'same-origin'
+    if request.url.path.startswith('/static/'):
+        response.headers['Cache-Control'] = 'no-store' if settings.is_desktop else 'no-cache, must-revalidate'
     return response
 
 
@@ -98,6 +100,7 @@ def ctx(request, **extra):
         'csrf_token': ensure_csrf_token(request),
         'request': request,
         'app_version': get_app_version(),
+        'asset_version': get_asset_version(),
         **extra,
     }
 

@@ -3,6 +3,7 @@ from fastapi.responses import RedirectResponse
 
 from app.core.config import get_settings
 from app.core.security import ensure_csrf_token, validate_csrf, verify_admin_credentials
+from app.core.version import get_asset_version
 
 router = APIRouter()
 
@@ -17,7 +18,7 @@ def login_page(request: Request):
     return request.app.state.templates.TemplateResponse(
         request,
         'login.html',
-        {'csrf_token': ensure_csrf_token(request), 'error': None},
+        {'csrf_token': ensure_csrf_token(request), 'error': None, 'asset_version': get_asset_version()},
     )
 
 
@@ -37,7 +38,7 @@ def login(
         return request.app.state.templates.TemplateResponse(
             request,
             'login.html',
-            {'csrf_token': ensure_csrf_token(request), 'error': 'Username atau password salah.'},
+            {'csrf_token': ensure_csrf_token(request), 'error': 'Username atau password salah.', 'asset_version': get_asset_version()},
             status_code=401,
         )
 
